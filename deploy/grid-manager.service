@@ -1,0 +1,17 @@
+[Unit]
+Description=Grid Manager (中国移动县级网格代理商与直销队目标管理平台)
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/opt/grid-manager
+Environment=PORT=3100
+Environment=HOST=127.0.0.1
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning src/server.mjs
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

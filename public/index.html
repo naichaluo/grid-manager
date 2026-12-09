@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#070B0F" />
+  <title>网格先锋 · 县级网格目标管理</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="/vendor/lucide.min.js" defer></script>
+  <script src="/vendor/echarts.min.js" defer></script>
+</head>
+<body>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Login View -->
+  <div id="login-view" class="login-page hidden">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="login-brand-row">
+          <div class="brand-mark" aria-hidden="true">
+            <i data-lucide="grid-2x2"></i>
+          </div>
+          <h1>网格先锋</h1>
+        </div>
+        <p>中国移动县级网格 · 代理商与直销队目标管理</p>
+      </div>
+      <form id="login-form" class="form-stack">
+        <label class="field">
+          <span>登录手机号</span>
+          <div class="input-icon-wrap">
+            <i data-lucide="smartphone" class="input-icon"></i>
+            <input id="login-phone" type="tel" inputmode="numeric" autocomplete="username" placeholder="请输入 11 位手机号" required />
+          </div>
+        </label>
+        <label class="field">
+          <span>登录密码</span>
+          <div class="input-icon-wrap">
+            <i data-lucide="lock" class="input-icon"></i>
+            <input id="login-password" type="password" autocomplete="current-password" placeholder="请输入登录密码" required />
+          </div>
+        </label>
+        <button type="submit" class="btn btn-primary btn-block btn-lg" id="login-btn">
+          <span>登录工作台</span>
+          <i data-lucide="arrow-right"></i>
+        </button>
+      </form>
+      <div class="login-footer">
+        <i data-lucide="shield-check"></i>
+        <span>忘记密码请联系网格主任在后台重置</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Root -->
+  <div id="app-shell" class="app-shell hidden">
+
+    <!-- ==================== LEVEL 1: HOME PORTAL ==================== -->
+    <div id="view-home" class="home-view">
+      <header class="home-header">
+        <div class="home-header-inner">
+          <div class="home-identity">
+            <div class="home-channel-name" id="home-channel-name">加载中...</div>
+            <div class="home-channel-meta" id="home-channel-meta"></div>
+          </div>
+          <div class="home-header-actions">
+            <button class="icon-btn admin-only hidden" id="home-admin-btn" type="button" title="后台管理">
+              <i data-lucide="sliders-horizontal"></i>
+              <span class="hide-xs">后台</span>
+            </button>
+            <button class="icon-btn" id="home-profile-btn" type="button" title="账号与设置">
+              <i data-lucide="user"></i>
+              <span class="hide-xs">我的</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="home-main">
+        <!-- Daily Poster Card (Uploaded by Admin) -->
+        <section class="poster-stage surface" id="poster-stage" aria-label="当日图片">
+          <div id="poster-filled" class="poster-filled hidden">
+            <button type="button" class="poster-img-btn" id="poster-zoom-btn" aria-label="点击全屏查看当日图片">
+              <img id="home-poster-img" alt="当日图片" />
+            </button>
+            <div class="poster-caption-bar">
+              <div class="poster-caption-text">
+                <span class="poster-date-tag" id="home-poster-date"></span>
+                <span class="poster-title-text" id="home-poster-title"></span>
+              </div>
+              <div class="poster-caption-actions">
+                <button type="button" class="btn btn-ghost btn-sm" id="poster-open-zoom-btn">
+                  <i data-lucide="maximize-2"></i><span>放大</span>
+                </button>
+                <button type="button" class="btn btn-outline btn-sm admin-only hidden" id="poster-quick-upload-btn">
+                  <i data-lucide="image-plus"></i><span>更换图片</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="poster-empty" class="poster-empty">
+            <div class="poster-empty-icon"><i data-lucide="image"></i></div>
+            <div class="poster-empty-title">当日图片由管理员上传</div>
+            <p class="muted" id="poster-empty-desc">暂未上传当日通知或战报图片</p>
+            <button type="button" class="btn btn-primary btn-sm admin-only hidden" id="poster-empty-upload-btn" style="margin-top:12px;">
+              <i data-lucide="upload"></i><span>立即上传当日图片</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Three Core Entry Tiles (Matches user wireframe) -->
+        <nav class="entry-grid" aria-label="核心功能入口">
+          <button type="button" class="entry-tile" data-open="report">
+            <div class="entry-tile-top">
+              <i data-lucide="clipboard-edit"></i>
+              <i data-lucide="chevron-right" class="entry-arrow"></i>
+            </div>
+            <div class="entry-tile-title">今日任务</div>
+            <div class="entry-tile-hint" id="hint-task">填报当日完成值</div>
+          </button>
+
+          <button type="button" class="entry-tile" data-open="leaderboard">
+            <div class="entry-tile-top">
+              <i data-lucide="trophy"></i>
+              <i data-lucide="chevron-right" class="entry-arrow"></i>
+            </div>
+            <div class="entry-tile-title">排行榜</div>
+            <div class="entry-tile-hint" id="hint-rank">查看实时排名</div>
+          </button>
+
+          <button type="button" class="entry-tile" data-open="dashboard">
+            <div class="entry-tile-top">
+              <i data-lucide="bar-chart-3"></i>
+              <i data-lucide="chevron-right" class="entry-arrow"></i>
+            </div>
+            <div class="entry-tile-title">重点业务</div>
+            <div class="entry-tile-hint" id="hint-keybiz">查看重点看板</div>
+          </button>
+        </nav>
+
+        <!-- Admin Quick Strip (Visible only to Admin) -->
+        <section class="admin-quick-strip surface admin-only hidden" aria-label="管理员快捷操作">
+          <div class="admin-quick-label">网格主任快捷操作</div>
+          <div class="admin-quick-actions">
+            <button type="button" class="btn btn-outline btn-sm" id="qa-poster">
+              <i data-lucide="image-plus"></i><span>上传当日图片</span>
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" id="qa-import">
+              <i data-lucide="file-up"></i><span>导入目标</span>
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" id="qa-export">
+              <i data-lucide="file-spreadsheet"></i><span>导出当日 Excel</span>
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" id="qa-users">
+              <i data-lucide="users"></i><span>人员管理</span>
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ==================== LEVEL 2: SUBPAGES ==================== -->
+    <div id="view-subpage" class="subpage-view hidden">
+      <header class="subpage-topbar">
+        <div class="subpage-topbar-inner">
+          <div class="subpage-left">
+            <button type="button" class="back-btn" id="subpage-back-btn">
+              <i data-lucide="arrow-left"></i>
+              <span>首页</span>
+            </button>
+            <span class="topbar-divider" aria-hidden="true">/</span>
+            <span class="subpage-nav-title" id="subpage-nav-title">今日任务</span>
+          </div>
+
+          <nav class="subpage-quick-nav" aria-label="二级页面快捷切换">
+            <button class="qnav-item" data-open="report" type="button">今日任务</button>
+            <button class="qnav-item" data-open="leaderboard" type="button">排行榜</button>
+            <button class="qnav-item" data-open="dashboard" type="button">重点业务</button>
+            <button class="qnav-item admin-only hidden" data-open="admin" type="button">后台管理</button>
+            <button class="qnav-item" data-open="profile" type="button">我的</button>
+          </nav>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <!-- SUBPAGE: 重点业务 (DASHBOARD) -->
+        <section id="tab-dashboard" class="tab-panel">
+          <div class="page-header">
+            <div class="page-header-main">
+              <h1 class="page-title" id="dash-hero-title">重点业务看板</h1>
+              <div class="page-meta">
+                <span class="meta-chip" id="dash-cycle-badge">加载周期中...</span>
+                <span class="page-subtitle" id="dash-hero-sub">实时追踪代理商与直销队员每日新增与周期进度</span>
+              </div>
+            </div>
+            <div class="page-header-actions">
+              <button id="dash-export-btn" class="btn btn-primary admin-only hidden" type="button">
+                <i data-lucide="file-spreadsheet"></i>
+                <span>导出当日 Excel</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="toolbar surface">
+            <div class="toolbar-row">
+              <label class="toolbar-field">
+                <span>目标周期</span>
+                <select id="dash-campaign"></select>
+              </label>
+              <label class="toolbar-field toolbar-date">
+                <span>统计日期</span>
+                <input type="date" id="dash-date" />
+              </label>
+              <div class="toolbar-field toolbar-seg">
+                <span>人员范围</span>
+                <div class="segment-group" id="dash-member-type" role="tablist">
+                  <button class="seg-btn active" data-val="all" type="button">全员</button>
+                  <button class="seg-btn" data-val="agent" type="button">代理商</button>
+                  <button class="seg-btn" data-val="sales" type="button">直销队员</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="dash-empty" class="empty-state surface hidden">
+            <div class="empty-icon"><i data-lucide="inbox"></i></div>
+            <p class="empty-title">暂无目标周期数据</p>
+            <p class="muted">请管理员前往「后台管理 → 目标周期与导入」新建周期并导入目标。</p>
+          </div>
+
+          <div id="dash-body">
+            <div class="metric-strip surface" id="dash-kpis"></div>
+
+            <div class="charts-grid">
+              <section class="panel surface">
+                <div class="panel-head">
+                  <div>
+                    <h2>重点业务目标完成对比</h2>
+                    <p class="panel-desc">周期目标、累计完成与今日新增数量对比</p>
+                  </div>
+                </div>
+                <div id="chart-biz-compare" class="chart-box"></div>
+              </section>
+              <section class="panel surface">
+                <div class="panel-head">
+                  <div>
+                    <h2>代理商 vs 直销队员 达成率</h2>
+                    <p class="panel-desc">分渠道重点业务累计完成率 (%)</p>
+                  </div>
+                </div>
+                <div id="chart-channel-compare" class="chart-box"></div>
+              </section>
+            </div>
+
+            <section class="panel surface">
+              <div class="panel-head">
+                <div>
+                  <h2>重点业务进度明细</h2>
+                  <p class="panel-desc" id="dash-biz-count">按重点业务优先排序</p>
+                </div>
+              </div>
+              <div class="biz-grid" id="dash-biz-grid"></div>
+            </section>
+
+            <section class="panel surface alert-surface" id="dash-unreported-card">
+              <div class="panel-head">
+                <div class="inline-title">
+                  <i data-lucide="bell-ring" class="status-icon-danger"></i>
+                  <h2>今日未填报人员</h2>
+                  <span class="badge badge-danger" id="dash-unreported-count">0 人</span>
+                </div>
+                <button class="btn btn-outline btn-sm" id="copy-unreported-btn" type="button">
+                  <i data-lucide="copy"></i>
+                  <span>复制微信群催报名单</span>
+                </button>
+              </div>
+              <div id="dash-unreported-list" class="chip-list"></div>
+            </section>
+
+            <section class="panel surface">
+              <div class="panel-head">
+                <div>
+                  <h2>全员当日完成明细</h2>
+                  <p class="panel-desc" id="dash-detail-sub"></p>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table sticky-first" id="dash-detail-table"></table>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- SUBPAGE: 今日任务 (DAILY REPORT) -->
+        <section id="tab-report" class="tab-panel">
+          <div class="page-header">
+            <div class="page-header-main">
+              <h1 class="page-title">今日任务填报</h1>
+              <p class="page-subtitle">填写当日新增完成数量，系统自动累加周期进度与排行榜</p>
+            </div>
+            <div class="page-header-actions">
+              <span class="badge badge-ok hidden" id="rep-progress-pill">已填 0/0</span>
+            </div>
+          </div>
+
+          <div class="toolbar surface">
+            <div class="toolbar-row">
+              <label class="toolbar-field">
+                <span>目标周期</span>
+                <select id="rep-campaign"></select>
+              </label>
+              <label class="toolbar-field toolbar-date">
+                <span>填报日期</span>
+                <input type="date" id="rep-date" />
+              </label>
+            </div>
+            <div class="notice-strip" id="rep-range-banner">
+              填报口径：填写<strong>当日新增完成数</strong>，系统自动累加为周期累计完成值。
+            </div>
+          </div>
+
+          <div id="rep-list" class="report-grid"></div>
+
+          <div id="rep-save-bar" class="report-submit-bar hidden">
+            <button id="rep-save-btn" class="btn btn-primary btn-lg btn-block" type="button">
+              <i data-lucide="check"></i>
+              <span>保存今日完成值</span>
+            </button>
+          </div>
+
+          <section class="panel surface" id="rep-history-card">
+            <div class="panel-head">
+              <h2>我的近期填报记录</h2>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="rep-history-table"></table>
+            </div>
+          </section>
+        </section>
+
+        <!-- SUBPAGE: 排行榜 (LEADERBOARD) -->
+        <section id="tab-leaderboard" class="tab-panel">
+          <div class="page-header">
+            <div class="page-header-main">
+              <h1 class="page-title" id="lb-title">完成值排行榜</h1>
+              <p class="page-subtitle" id="lb-sub">加载排名中...</p>
+            </div>
+          </div>
+
+          <div class="toolbar surface">
+            <div class="toolbar-row">
+              <label class="toolbar-field">
+                <span>目标周期</span>
+                <select id="lb-campaign"></select>
+              </label>
+              <label class="toolbar-field">
+                <span>统计业务</span>
+                <select id="lb-business"></select>
+              </label>
+              <label class="toolbar-field toolbar-date">
+                <span>日期</span>
+                <input type="date" id="lb-date" />
+              </label>
+            </div>
+            <div class="toolbar-row toolbar-row-tight">
+              <div class="segment-group" id="lb-scope">
+                <button class="seg-btn active" data-val="cumulative" type="button">周期累计榜</button>
+                <button class="seg-btn" data-val="daily" type="button">今日完成榜</button>
+              </div>
+              <div class="segment-group" id="lb-member-type">
+                <button class="seg-btn active" data-val="all" type="button">全员榜</button>
+                <button class="seg-btn" data-val="agent" type="button">代理商榜</button>
+                <button class="seg-btn" data-val="sales" type="button">直销队员榜</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="lb-podium" class="podium-stage hidden"></div>
+
+          <section class="panel surface">
+            <div class="panel-head">
+              <h2>完整排名榜单</h2>
+            </div>
+            <div id="lb-list" class="rank-ledger"></div>
+          </section>
+        </section>
+
+        <!-- SUBPAGE: 后台管理 (ADMIN) -->
+        <section id="tab-admin" class="tab-panel">
+          <div class="page-header">
+            <div class="page-header-main">
+              <h1 class="page-title">网格后台管理</h1>
+              <p class="page-subtitle">上传首页当日图片、导入自定义周期目标、导出每日报表及维护团队人员</p>
+            </div>
+          </div>
+
+          <div class="subtabs" id="admin-subtabs" role="tablist">
+            <button class="subtab active" data-sub="poster" type="button"><i data-lucide="image"></i><span>当日图片</span></button>
+            <button class="subtab" data-sub="campaigns" type="button"><i data-lucide="target"></i><span>目标周期与导入</span></button>
+            <button class="subtab" data-sub="export" type="button"><i data-lucide="download"></i><span>当日导出</span></button>
+            <button class="subtab" data-sub="users" type="button"><i data-lucide="users"></i><span>人员管理</span></button>
+            <button class="subtab" data-sub="businesses" type="button"><i data-lucide="briefcase"></i><span>重点业务配置</span></button>
+          </div>
+
+          <!-- Admin Sub 0: Daily Poster Upload -->
+          <div id="admin-sub-poster" class="admin-subpanel active">
+            <section class="panel surface">
+              <div class="panel-head">
+                <div>
+                  <h2>上传首页当日图片</h2>
+                  <p class="panel-desc">上传后所有代理商和直销队员打开 App 首页即刻看到最新图片（支持战报、政策海报、早会通告等）</p>
+                </div>
+              </div>
+              <form id="upload-poster-form" class="form-stack">
+                <div class="form-grid">
+                  <label class="field">
+                    <span>展示日期（默认今日）</span>
+                    <input type="date" id="poster-date-input" required />
+                  </label>
+                  <label class="field">
+                    <span>图片说明 / 标题（可选）</span>
+                    <input type="text" id="poster-title-input" placeholder="例如：今日宽带冲刺政策与激励战报" />
+                  </label>
+                </div>
+                <label class="dropzone" id="poster-dropzone">
+                  <i data-lucide="image-plus" class="dropzone-ico"></i>
+                  <div class="dropzone-title" id="poster-file-label">点击选择或拖拽图片文件（JPG / PNG / WebP）</div>
+                  <div class="muted">建议横图或 4:3 比例海报，单张不超过 10 MB；同日期重复上传会自动覆盖</div>
+                  <input type="file" id="poster-file-input" accept="image/*" hidden />
+                </label>
+                <div id="poster-preview-wrap" class="poster-preview-wrap hidden">
+                  <img id="poster-preview-img" alt="待上传图片预览" />
+                </div>
+                <div>
+                  <button type="submit" class="btn btn-primary" id="poster-upload-submit">
+                    <i data-lucide="upload"></i><span>上传并发布到首页</span>
+                  </button>
+                </div>
+              </form>
+            </section>
+
+            <section class="panel surface">
+              <div class="panel-head">
+                <h2>已上传图片记录</h2>
+              </div>
+              <div id="poster-history-grid" class="poster-history-grid"></div>
+            </section>
+          </div>
+
+          <!-- Admin Sub 1: Campaigns & Target Import -->
+          <div id="admin-sub-campaigns" class="admin-subpanel">
+            <section class="panel surface">
+              <div class="panel-head">
+                <div>
+                  <h2>新建自定义目标周期</h2>
+                  <p class="panel-desc">支持日目标、2日/3日冲刺、周目标及任意起止日期，可复用上一周期目标</p>
+                </div>
+              </div>
+              <form id="create-campaign-form" class="form-grid">
+                <label class="field">
+                  <span>周期类型</span>
+                  <select id="camp-cycle-type">
+                    <option value="daily">日目标（1天）</option>
+                    <option value="2day">2日目标（2天）</option>
+                    <option value="3day">3日目标（3天）</option>
+                    <option value="weekly">周目标（7天）</option>
+                    <option value="custom">自定义起止日期</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>开始日期</span>
+                  <input type="date" id="camp-start-date" required />
+                </label>
+                <label class="field">
+                  <span>结束日期</span>
+                  <input type="date" id="camp-end-date" required />
+                </label>
+                <label class="field">
+                  <span>周期名称</span>
+                  <input type="text" id="camp-name" placeholder="例如：12月9-10日 两日冲刺" required />
+                </label>
+                <label class="field">
+                  <span>复用已有周期目标（可选）</span>
+                  <select id="camp-clone-from">
+                    <option value="">不复用，稍后导入或手填</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>周期备注（可选）</span>
+                  <input type="text" id="camp-remark" placeholder="例如：每日 18:00 前提交" />
+                </label>
+                <div class="field-actions">
+                  <button type="submit" class="btn btn-primary"><i data-lucide="plus"></i><span>创建目标周期</span></button>
+                </div>
+              </form>
+            </section>
+
+            <section class="panel surface">
+              <div class="panel-head">
+                <div>
+                  <h2>Excel 批量导入目标与在线编辑</h2>
+                  <p class="panel-desc">下载预填人员模板，填入数字后上传即自动识别新账号与业务列</p>
+                </div>
+              </div>
+              <div class="import-toolbar">
+                <label class="toolbar-field">
+                  <span>选择目标周期</span>
+                  <select id="admin-target-campaign"></select>
+                </label>
+                <button class="btn btn-outline" id="download-template-btn" type="button">
+                  <i data-lucide="file-down"></i><span>下载标准导入模板 (.xlsx)</span>
+                </button>
+              </div>
+              <label class="dropzone" id="excel-dropzone">
+                <i data-lucide="upload-cloud" class="dropzone-ico"></i>
+                <div class="dropzone-title">点击选择或拖拽 Excel 文件到此导入目标</div>
+                <div class="muted">支持 .xlsx 格式 · 同周期重复导入仅更新目标值，保留已提交的完成记录</div>
+                <input type="file" id="import-excel-input" accept=".xlsx" hidden />
+              </label>
+              <div id="import-result" class="import-result hidden"></div>
+
+              <div class="subsection-head">
+                <h3>在线目标值编辑矩阵</h3>
+                <button class="btn btn-primary btn-sm" id="save-matrix-btn" type="button">
+                  <i data-lucide="save"></i><span>保存矩阵修改</span>
+                </button>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table sticky-first" id="target-matrix-table"></table>
+              </div>
+            </section>
+
+            <section class="panel surface">
+              <div class="panel-head">
+                <h2>全部目标周期</h2>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table" id="campaigns-table"></table>
+              </div>
+            </section>
+          </div>
+
+          <!-- Admin Sub 2: Export -->
+          <div id="admin-sub-export" class="admin-subpanel">
+            <section class="panel surface">
+              <div class="panel-head">
+                <div>
+                  <h2>导出当日完成值报表（Excel）</h2>
+                  <p class="panel-desc">导出文件含双工作表：Sheet1「当日完成明细」与 Sheet2「周期累计进度汇总」</p>
+                </div>
+              </div>
+              <div class="form-grid">
+                <label class="field">
+                  <span>选择目标周期</span>
+                  <select id="exp-campaign"></select>
+                </label>
+                <label class="field">
+                  <span>导出日期（默认今日）</span>
+                  <input type="date" id="exp-date" />
+                </label>
+                <label class="field">
+                  <span>人员范围</span>
+                  <select id="exp-member-type">
+                    <option value="all">全部人员（代理商 + 直销队员）</option>
+                    <option value="agent">仅代理商</option>
+                    <option value="sales">仅直销队员</option>
+                  </select>
+                </label>
+                <div class="field-actions">
+                  <button class="btn btn-primary btn-lg" id="exp-download-btn" type="button">
+                    <i data-lucide="download"></i><span>导出 Excel 报表</span>
+                  </button>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Admin Sub 3: Users -->
+          <div id="admin-sub-users" class="admin-subpanel">
+            <section class="panel surface">
+              <div class="panel-head">
+                <h2>新增代理商 / 直销队员</h2>
+              </div>
+              <form id="create-user-form" class="form-grid">
+                <label class="field">
+                  <span>手机号（登录账号）</span>
+                  <input type="tel" id="u-phone" placeholder="11 位手机号" required />
+                </label>
+                <label class="field">
+                  <span>姓名 / 门店名称</span>
+                  <input type="text" id="u-name" placeholder="例如：城关营业厅（张伟）" required />
+                </label>
+                <label class="field">
+                  <span>人员类型</span>
+                  <select id="u-member-type">
+                    <option value="agent">代理商</option>
+                    <option value="sales">直销队员</option>
+                    <option value="director">网格主任（管理员）</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>片区 / 乡镇（可选）</span>
+                  <input type="text" id="u-area" placeholder="例如：城关片区" />
+                </label>
+                <label class="field">
+                  <span>初始密码</span>
+                  <input type="text" id="u-password" value="123456" />
+                </label>
+                <div class="field-actions">
+                  <button type="submit" class="btn btn-primary"><i data-lucide="user-plus"></i><span>添加人员</span></button>
+                </div>
+              </form>
+            </section>
+
+            <section class="panel surface">
+              <div class="panel-head">
+                <div class="inline-title">
+                  <h2>团队成员列表</h2>
+                  <span class="badge" id="users-count">0 人</span>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table" id="users-table"></table>
+              </div>
+            </section>
+          </div>
+
+          <!-- Admin Sub 4: Businesses -->
+          <div id="admin-sub-businesses" class="admin-subpanel">
+            <section class="panel surface">
+              <div class="panel-head">
+                <h2>新增业务指标</h2>
+              </div>
+              <form id="create-biz-form" class="form-grid">
+                <label class="field">
+                  <span>业务名称</span>
+                  <input type="text" id="b-name" placeholder="例如：千兆升级 / 政企专线" required />
+                </label>
+                <label class="field">
+                  <span>计量单位</span>
+                  <input type="text" id="b-unit" value="户" />
+                </label>
+                <label class="field">
+                  <span>重点业务标记</span>
+                  <select id="b-iskey">
+                    <option value="1">重点业务（看板优先展示）</option>
+                    <option value="0">普通业务</option>
+                  </select>
+                </label>
+                <div class="field-actions">
+                  <button type="submit" class="btn btn-primary"><i data-lucide="plus"></i><span>新增业务</span></button>
+                </div>
+              </form>
+            </section>
+
+            <section class="panel surface">
+              <div class="panel-head">
+                <h2>现有业务指标</h2>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table" id="biz-table"></table>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- SUBPAGE: 我的 (PROFILE) -->
+        <section id="tab-profile" class="tab-panel">
+          <div class="page-header">
+            <div class="page-header-main">
+              <h1 class="page-title">账号与安装包</h1>
+            </div>
+          </div>
+
+          <section class="panel surface" id="profile-info"></section>
+
+          <section class="panel surface" id="apk-download-card">
+            <div class="panel-head">
+              <div>
+                <h2>安卓 App 安装包</h2>
+                <p class="panel-desc">发给代理商和直销队员自行安装，服务端升级后自动生效</p>
+              </div>
+            </div>
+            <p class="muted" id="apk-status-text" style="margin:0 0 12px;">检查中...</p>
+            <a id="apk-download-link" class="btn btn-primary hidden" href="/downloads/grid-manager.apk" download>
+              <i data-lucide="download"></i><span>下载最新版安卓 APK</span>
+            </a>
+          </section>
+
+          <section class="panel surface">
+            <div class="panel-head">
+              <h2>修改登录密码</h2>
+            </div>
+            <form id="change-pass-form" class="form-stack" style="max-width:420px;">
+              <label class="field">
+                <span>原密码</span>
+                <input type="password" id="cp-old" required />
+              </label>
+              <label class="field">
+                <span>新密码（至少 6 位）</span>
+                <input type="password" id="cp-new" minlength="6" required />
+              </label>
+              <div>
+                <button type="submit" class="btn btn-primary"><span>保存新密码</span></button>
+              </div>
+            </form>
+          </section>
+
+          <div class="profile-logout">
+            <button id="logout-btn" class="btn btn-danger-outline btn-block" type="button">
+              <i data-lucide="log-out"></i><span>退出当前账号</span>
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Fullscreen Poster Lightbox -->
+  <div id="poster-lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="当日图片大图预览">
+    <button type="button" class="lightbox-close" id="lightbox-close-btn">
+      <i data-lucide="x"></i><span>关闭</span>
+    </button>
+    <img id="lightbox-img" alt="当日图片大图" />
+    <div class="lightbox-caption" id="lightbox-caption"></div>
+  </div>
+
+  <!-- Admin Proxy Report Modal -->
+  <div id="proxy-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="proxy-modal-title">
+    <div class="modal-card">
+      <div class="panel-head">
+        <h2 id="proxy-modal-title">代填当日完成值</h2>
+        <button class="btn btn-ghost btn-sm" id="proxy-close-btn" type="button">关闭</button>
+      </div>
+      <div id="proxy-modal-body" class="form-stack"></div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" id="proxy-cancel-btn" type="button">取消</button>
+        <button class="btn btn-primary" id="proxy-save-btn" type="button"><span>保存修改</span></button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

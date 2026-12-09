@@ -1,0 +1,9 @@
+<resources>
+    <style name="Theme.GridManager" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">#38BDF8</item>
+        <item name="colorPrimaryVariant">#070B0F</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="android:statusBarColor">#070B0F</item>
+        <item name="android:navigationBarColor">#070B0F</item>
+    </style>
+</resources>
