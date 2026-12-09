@@ -107,6 +107,7 @@ function initSchema(db) {
       is_key INTEGER NOT NULL DEFAULT 1,
       sort_order INTEGER NOT NULL DEFAULT 0,
       is_active INTEGER NOT NULL DEFAULT 1,
+      admin_note TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL
     );
 
@@ -162,6 +163,12 @@ function initSchema(db) {
     CREATE INDEX IF NOT EXISTS idx_reports_user_date ON daily_reports(user_id, report_date);
     CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
   `);
+
+  // Safe idempotent migration for existing databases
+  const bizCols = db.prepare(`PRAGMA table_info(businesses)`).all();
+  if (!bizCols.some((c) => c.name === 'admin_note')) {
+    db.exec(`ALTER TABLE businesses ADD COLUMN admin_note TEXT NOT NULL DEFAULT ''`);
+  }
 
   // Ensure default admin exists
   const adminCount = db.prepare(`SELECT COUNT(*) AS c FROM users WHERE role = 'admin'`).get().c;

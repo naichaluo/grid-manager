@@ -566,7 +566,14 @@ async function loadMyReport() {
   if (campaignId) params.set('campaignId', campaignId);
 
   try {
-    const data = await api(`/api/my/targets?${params}`);
+    const reqs = [api(`/api/my/targets?${params}`)];
+    if (state.user?.role === 'admin') {
+      reqs.push(api('/api/businesses'));
+    }
+    const [data, bizRes] = await Promise.all(reqs);
+    if (bizRes?.businesses) {
+      state.businesses = bizRes.businesses;
+    }
     state.rep.data = data;
     renderMyReport(data);
   } catch (err) {
@@ -577,6 +584,7 @@ async function loadMyReport() {
 function renderMyReport(data) {
   const banner = $('rep-range-banner');
   const pill = $('rep-progress-pill');
+  const isAdmin = state.user?.role === 'admin';
   if (!data.campaign) {
     $('rep-list').innerHTML = '<div class="empty-state surface"><div class="empty-icon"><i data-lucide="clipboard-x"></i></div><p class="empty-title">暂无进行中的目标任务</p></div>';
     $('rep-save-bar').classList.add('hidden');
@@ -591,19 +599,49 @@ function renderMyReport(data) {
     banner.innerHTML = `当前日期 <strong>${data.reportDate}</strong> 不在该周期范围内（${data.campaign.startDate} 至 ${data.campaign.endDate}），请切换填报日期或目标周期。`;
   } else {
     banner.className = 'notice-strip';
-    banner.innerHTML = `<strong>${escapeHtml(data.campaign.name)}</strong>（${data.campaign.startDate} ~ ${data.campaign.endDate}）：请输入 <strong>${data.reportDate} 当日新增完成数</strong>。`;
+    banner.innerHTML = isAdmin && (!data.items || data.items.length === 0)
+      ? `<strong>${escapeHtml(data.campaign.name)}</strong>（管理员视图）：可直接在下方各任务框内填写说明内容，保存后所有成员在「今日任务」可见。`
+      : `<strong>${escapeHtml(data.campaign.name)}</strong>（${data.campaign.startDate} ~ ${data.campaign.endDate}）：请输入 <strong>${data.reportDate} 当日新增完成数</strong>。`;
   }
 
   if (!data.items || data.items.length === 0) {
     pill.classList.add('hidden');
-    $('rep-list').innerHTML = `
-      <div class="empty-state surface" style="grid-column:1/-1;">
-        <div class="empty-icon"><i data-lucide="clipboard-check"></i></div>
-        <p class="empty-title">当前账号在本周期无个人目标</p>
-        <p class="muted">${state.user?.role === 'admin' ? '管理员账号默认不分配个人目标；如需体验一线填报，请使用代理商（13800001001）或直销队员（13800002001）登录。' : '请联系网格主任导入你的目标值。'}</p>
-      </div>
-    `;
-    $('rep-save-bar').classList.add('hidden');
+    if (isAdmin && state.businesses.length > 0) {
+      $('rep-list').innerHTML = state.businesses
+        .map(
+          (b) => `
+            <div class="rep-card" data-bid="${b.id}">
+              <div class="rep-head">
+                <div class="biz-name">
+                  ${escapeHtml(b.name)}
+                  ${b.isKey ? '<span class="badge badge-key">重点</span>' : ''}
+                  <span class="muted">(${escapeHtml(b.unit)})</span>
+                </div>
+                <span class="badge badge-director">管理员可编辑</span>
+              </div>
+              <input type="text" class="rep-note admin-task-note-input" data-bid="${b.id}" maxlength="200" placeholder="管理员可在此填写该任务说明内容" value="${escapeHtml(b.adminNote || '')}" />
+            </div>
+          `
+        )
+        .join('') +
+        `<div class="report-submit-bar" style="grid-column:1/-1;margin-top:4px;margin-bottom:0;">
+          <button id="rep-admin-notes-save-btn" class="btn btn-primary btn-lg btn-block" type="button">
+            <i data-lucide="save"></i>
+            <span>保存各项任务说明</span>
+          </button>
+        </div>`;
+      $('rep-save-bar').classList.add('hidden');
+      $('rep-admin-notes-save-btn')?.addEventListener('click', saveAdminTaskNotes);
+    } else {
+      $('rep-list').innerHTML = `
+        <div class="empty-state surface" style="grid-column:1/-1;">
+          <div class="empty-icon"><i data-lucide="clipboard-check"></i></div>
+          <p class="empty-title">当前账号在本周期无个人目标</p>
+          <p class="muted">${isAdmin ? '请先在「后台管理 → 重点业务配置」添加业务指标。' : '请联系网格主任导入你的目标值。'}</p>
+        </div>
+      `;
+      $('rep-save-bar').classList.add('hidden');
+    }
   } else {
     const doneCnt = data.items.filter((x) => x.hasDayReport).length;
     pill.classList.remove('hidden');
@@ -614,7 +652,7 @@ function renderMyReport(data) {
         const pct = Math.min(it.rate, 100);
         const val = it.hasDayReport ? it.todayActual : '';
         return `
-          <div class="rep-card" data-tid="${it.targetId}">
+          <div class="rep-card" data-tid="${it.targetId}" data-bid="${it.businessId}">
             <div class="rep-head">
               <div class="biz-name">
                 ${escapeHtml(it.businessName)}
@@ -637,17 +675,7 @@ function renderMyReport(data) {
               <input type="number" min="0" step="1" inputmode="decimal" class="rep-input" placeholder="输入当日新增" value="${val}" ${!data.inRange ? 'disabled' : ''} />
               <button type="button" class="step-btn" data-delta="1" aria-label="加 1">+</button>
             </div>
-            ${
-              data.inRange
-                ? `<div class="quick-add-row">
-                    <button type="button" class="quick-chip" data-delta="1">+1</button>
-                    <button type="button" class="quick-chip" data-delta="3">+3</button>
-                    <button type="button" class="quick-chip" data-delta="5">+5</button>
-                    <button type="button" class="quick-chip" data-delta="10">+10</button>
-                  </div>`
-                : ''
-            }
-            <input type="text" class="rep-note" placeholder="可选备注（如进村集中办理、待装维等）" value="${escapeHtml(it.note)}" ${!data.inRange ? 'disabled' : ''} />
+            <input type="text" class="rep-note ${isAdmin ? 'admin-task-note-input' : ''}" data-bid="${it.businessId}" maxlength="200" value="${escapeHtml(it.adminNote || '')}" ${isAdmin ? 'placeholder="管理员可填写内容"' : 'readonly'} />
           </div>
         `;
       })
@@ -655,7 +683,7 @@ function renderMyReport(data) {
 
     $('rep-save-bar').classList.toggle('hidden', !data.inRange);
 
-    document.querySelectorAll('.rep-card .step-btn, .rep-card .quick-chip').forEach((btn) => {
+    document.querySelectorAll('.rep-card .step-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const card = btn.closest('.rep-card');
         const input = card.querySelector('.rep-input');
@@ -664,6 +692,23 @@ function renderMyReport(data) {
         input.value = Math.max(0, cur + Number(btn.dataset.delta));
       });
     });
+
+    if (isAdmin) {
+      document.querySelectorAll('.rep-card .admin-task-note-input').forEach((inp) => {
+        inp.addEventListener('change', async () => {
+          try {
+            await api(`/api/businesses/${inp.dataset.bid}`, {
+              method: 'PATCH',
+              body: { adminNote: inp.value },
+            });
+            toast('任务框内容已保存');
+            await refreshMetaLists();
+          } catch (err) {
+            toast(err.message, 'err');
+          }
+        });
+      });
+    }
   }
 
   const hist = data.recentHistory || [];
@@ -690,15 +735,39 @@ function renderMyReport(data) {
   renderIcons();
 }
 
+async function saveAdminTaskNotes() {
+  const inputs = [...document.querySelectorAll('.admin-task-note-input')];
+  if (inputs.length === 0) return;
+  const btn = $('rep-admin-notes-save-btn');
+  if (btn) btn.disabled = true;
+  try {
+    await Promise.all(
+      inputs.map((inp) =>
+        api(`/api/businesses/${inp.dataset.bid}`, {
+          method: 'PATCH',
+          body: { adminNote: inp.value },
+        })
+      )
+    );
+    toast('各项任务说明已保存');
+    await refreshMetaLists();
+  } catch (err) {
+    toast(err.message, 'err');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 async function saveMyReport() {
   const data = state.rep.data;
   if (!data?.campaign) return;
   const items = [];
   document.querySelectorAll('.rep-card').forEach((card) => {
-    const val = card.querySelector('.rep-input').value;
-    const note = card.querySelector('.rep-note').value;
+    const input = card.querySelector('.rep-input');
+    if (!input) return;
+    const val = input.value;
     if (val !== '') {
-      items.push({ targetId: Number(card.dataset.tid), actualValue: Number(val), note });
+      items.push({ targetId: Number(card.dataset.tid), actualValue: Number(val), note: '' });
     }
   });
   if (items.length === 0) {
@@ -1059,7 +1128,7 @@ async function loadBizTable() {
   const res = await api('/api/businesses');
   const list = res.businesses || [];
   $('biz-table').innerHTML =
-    '<thead><tr><th>业务名称</th><th>单位</th><th>重点业务</th><th>操作</th></tr></thead><tbody>' +
+    '<thead><tr><th>业务名称</th><th>单位</th><th>重点业务</th><th>任务框内容（成员可见）</th><th>操作</th></tr></thead><tbody>' +
     list
       .map(
         (b) => `
@@ -1068,6 +1137,10 @@ async function loadBizTable() {
         <td>${escapeHtml(b.unit)}</td>
         <td>${b.isKey ? '<span class="badge badge-key">重点业务</span>' : '<span class="badge">普通业务</span>'}</td>
         <td>
+          <input type="text" class="biz-note-input" data-id="${b.id}" maxlength="200" placeholder="输入成员任务框展示内容" value="${escapeHtml(b.adminNote || '')}" />
+        </td>
+        <td style="display:flex;gap:6px;">
+          <button class="btn btn-primary btn-sm biz-note-save-btn" type="button" data-id="${b.id}">保存内容</button>
           <button class="btn btn-outline btn-sm biz-key-btn" type="button" data-id="${b.id}" data-key="${b.isKey ? 1 : 0}">
             ${b.isKey ? '取消重点' : '设为重点'}
           </button>
@@ -1077,6 +1150,26 @@ async function loadBizTable() {
       )
       .join('') +
     '</tbody>';
+
+  document.querySelectorAll('.biz-note-save-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.id;
+      const inp = document.querySelector(`.biz-note-input[data-id="${id}"]`);
+      btn.disabled = true;
+      try {
+        await api(`/api/businesses/${id}`, {
+          method: 'PATCH',
+          body: { adminNote: inp ? inp.value : '' },
+        });
+        toast('任务框内容已保存');
+        await refreshMetaLists();
+      } catch (err) {
+        toast(err.message, 'err');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  });
 
   document.querySelectorAll('.biz-key-btn').forEach((btn) => {
     btn.addEventListener('click', async () => {
@@ -1414,10 +1507,12 @@ function bindEvents() {
           name: $('b-name').value,
           unit: $('b-unit').value || '户',
           isKey: $('b-iskey').value === '1',
+          adminNote: $('b-note')?.value || '',
         },
       });
       toast('业务指标已添加');
       $('b-name').value = '';
+      if ($('b-note')) $('b-note').value = '';
       await refreshMetaLists();
       loadBizTable();
     } catch (err) {

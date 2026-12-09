@@ -118,6 +118,23 @@ try {
   const tItems = myTargets.json().items;
   assert.equal(tItems.length, 2);
 
+  // Admin updates business adminNote and agent sees it on /api/my/targets
+  const setNoteRes = await app.inject({
+    method: 'PATCH',
+    url: `/api/businesses/${tItems[0].businessId}`,
+    headers: { cookie: adminCookie },
+    payload: { adminNote: '测试管理员任务说明' },
+  });
+  assert.equal(setNoteRes.statusCode, 200);
+  const myTargetsWithNote = await app.inject({
+    method: 'GET',
+    url: `/api/my/targets?campaignId=${campaignId}&date=${yesterday}`,
+    headers: { cookie: agentCookie },
+  });
+  assert.equal(myTargetsWithNote.statusCode, 200);
+  const notedItem = myTargetsWithNote.json().items.find((x) => x.businessId === tItems[0].businessId);
+  assert.equal(notedItem.adminNote, '测试管理员任务说明');
+
   // Submit yesterday: 宽带=3, 千兆=2
   const repY = await app.inject({
     method: 'POST',

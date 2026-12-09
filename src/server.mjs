@@ -261,7 +261,7 @@ export function buildApp() {
     const user = await requireAuth(req, reply);
     if (!user) return;
     const rows = db.prepare(`
-      SELECT id, name, unit, is_key, sort_order, is_active, created_at
+      SELECT id, name, unit, is_key, sort_order, is_active, admin_note, created_at
       FROM businesses
       WHERE is_active = 1
       ORDER BY is_key DESC, sort_order ASC, id ASC
@@ -273,6 +273,7 @@ export function buildApp() {
         unit: b.unit,
         isKey: Boolean(b.is_key),
         sortOrder: b.sort_order,
+        adminNote: b.admin_note || '',
       })),
     };
   });
@@ -280,14 +281,21 @@ export function buildApp() {
   app.post('/api/businesses', async (req, reply) => {
     const admin = await requireAdmin(req, reply);
     if (!admin) return;
-    const { name, unit = '户', isKey = true, sortOrder = 50 } = req.body || {};
+    const { name, unit = '户', isKey = true, sortOrder = 50, adminNote = '' } = req.body || {};
     const cleanName = String(name || '').trim();
     if (!cleanName) return reply.code(400).send({ error: '业务名称不能为空' });
     try {
       const info = db.prepare(`
-        INSERT INTO businesses (name, unit, is_key, sort_order, is_active, created_at)
-        VALUES (?, ?, ?, ?, 1, ?)
-      `).run(cleanName, String(unit || '户').trim(), isKey ? 1 : 0, Number(sortOrder) || 50, nowIsoCN());
+        INSERT INTO businesses (name, unit, is_key, sort_order, is_active, admin_note, created_at)
+        VALUES (?, ?, ?, ?, 1, ?, ?)
+      `).run(
+        cleanName,
+        String(unit || '户').trim(),
+        isKey ? 1 : 0,
+        Number(sortOrder) || 50,
+        String(adminNote || '').trim().slice(0, 200),
+        nowIsoCN()
+      );
       return { id: Number(info.lastInsertRowid), name: cleanName };
     } catch (err) {
       if (String(err.message).includes('UNIQUE')) {
@@ -303,10 +311,10 @@ export function buildApp() {
     const id = Number(req.params.id);
     const existing = db.prepare(`SELECT * FROM businesses WHERE id = ?`).get(id);
     if (!existing) return reply.code(404).send({ error: '业务不存在' });
-    const { name, unit, isKey, sortOrder, isActive } = req.body || {};
+    const { name, unit, isKey, sortOrder, isActive, adminNote } = req.body || {};
     db.prepare(`
       UPDATE businesses
-      SET name = ?, unit = ?, is_key = ?, sort_order = ?, is_active = ?
+      SET name = ?, unit = ?, is_key = ?, sort_order = ?, is_active = ?, admin_note = ?
       WHERE id = ?
     `).run(
       name !== undefined ? String(name).trim() : existing.name,
@@ -314,6 +322,7 @@ export function buildApp() {
       isKey !== undefined ? (isKey ? 1 : 0) : existing.is_key,
       sortOrder !== undefined ? Number(sortOrder) : existing.sort_order,
       isActive !== undefined ? (isActive ? 1 : 0) : existing.is_active,
+      adminNote !== undefined ? String(adminNote).trim().slice(0, 200) : (existing.admin_note || ''),
       id
     );
     return { ok: true };
@@ -659,7 +668,8 @@ export function buildApp() {
         t.target_value,
         b.name AS business_name,
         b.unit AS business_unit,
-        b.is_key AS business_is_key
+        b.is_key AS business_is_key,
+        b.admin_note AS business_admin_note
       FROM targets t
       JOIN businesses b ON b.id = t.business_id
       WHERE t.campaign_id = ? AND t.user_id = ?
@@ -696,6 +706,7 @@ export function buildApp() {
         todayActual,
         hasDayReport: Boolean(day),
         note: day?.note || '',
+        adminNote: t.business_admin_note || '',
         updatedAt: day?.updated_at || '',
         rate: calcRate(cumActual, t.target_value),
       };

@@ -647,6 +647,10 @@
                     <option value="0">普通业务</option>
                   </select>
                 </label>
+                <label class="field">
+                  <span>任务框内容（成员可见，可选）</span>
+                  <input type="text" id="b-note" maxlength="200" placeholder="例如：办理口径或当日推进要求" />
+                </label>
                 <div class="field-actions">
                   <button type="submit" class="btn btn-primary"><i data-lucide="plus"></i><span>新增业务</span></button>
                 </div>
@@ -655,7 +659,10 @@
 
             <section class="panel surface">
               <div class="panel-head">
-                <h2>现有业务指标</h2>
+                <div>
+                  <h2>现有业务指标</h2>
+                  <p class="panel-desc">管理员可在此填写各业务的任务框内容，保存后成员在「今日任务」对应卡片下方可见</p>
+                </div>
               </div>
               <div class="table-wrap">
                 <table class="data-table" id="biz-table"></table>

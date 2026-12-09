@@ -897,19 +897,17 @@ input:disabled, select:disabled { opacity: 0.5; cursor: not-allowed; }
 }
 .step-btn:hover { background: rgba(255, 255, 255, 0.20); }
 .rep-input { text-align: center; font-size: 20px; font-weight: 700; color: var(--accent); height: 42px; }
-.quick-add-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
-.quick-chip {
-  height: 30px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink-secondary);
-  cursor: pointer;
-}
-.quick-chip:hover { border-color: var(--accent-border); color: #fff; background: var(--accent-tint); }
 .rep-note { margin-top: 10px; font-size: 13px; }
+.rep-note[readonly] {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: var(--ink-secondary);
+  cursor: default;
+}
+.rep-note[readonly]:focus {
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: none;
+}
 .report-submit-bar { margin-bottom: 18px; max-width: 420px; }
 
 /* ================= LEADERBOARD ================= */
@@ -1087,6 +1085,7 @@ input:disabled, select:disabled { opacity: 0.5; cursor: not-allowed; }
 }
 .sticky-first th:first-child { background: rgba(20, 28, 36, 0.96); z-index: 3; }
 .matrix-input { width: 72px; height: 32px; padding: 0 8px; text-align: right; font-size: 13px; font-weight: 600; }
+.biz-note-input { min-width: 220px; height: 32px; padding: 0 10px; font-size: 13px; }
 
 /* ================= PROFILE ================= */
 .profile-row { display: flex; align-items: center; gap: 14px; }
