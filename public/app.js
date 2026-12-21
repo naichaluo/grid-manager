@@ -653,49 +653,25 @@ function renderMyReport(data) {
   } else {
     repList.className = 'task-checklist';
 
-    // Expand integer targets (1..10) into individual 1-unit checklist items; fallback to 1 row for non-integer or >10
-    const checklistRows = [];
-    for (const it of data.items) {
+    // One row per assigned business target (no unit splitting); tapping 完成 marks the full target done
+    const checklistRows = data.items.map((it) => {
       const targetVal = Number(it.targetValue) || 0;
       const todayVal = it.hasDayReport ? Number(it.todayActual) || 0 : 0;
       const cumVal = Number(it.cumActual) || 0;
       const prevVal = Math.max(0, Math.round((cumVal - todayVal) * 100) / 100);
-      const isUnitSplit = Number.isInteger(targetVal) && targetVal >= 1 && targetVal <= 10;
-
-      if (isUnitSplit) {
-        const prevDoneSlots = Math.min(targetVal, Math.max(0, Math.floor(prevVal)));
-        const todayDoneSlots = Math.min(targetVal - prevDoneSlots, Math.max(0, Math.floor(todayVal)));
-        for (let idx = 0; idx < targetVal; idx++) {
-          const isPrevDone = idx < prevDoneSlots;
-          const isTodayDone = !isPrevDone && idx < prevDoneSlots + todayDoneSlots;
-          checklistRows.push({
-            targetId: it.targetId,
-            businessId: it.businessId,
-            label: `${it.businessName}1${it.unit}`,
-            indexHint: targetVal > 1 ? `${idx + 1}/${targetVal}` : '',
-            adminNote: it.adminNote || '',
-            stepAmount: 1,
-            isPrevDone,
-            isDone: isTodayDone,
-            currentTodayVal: todayVal,
-          });
-        }
-      } else {
-        const isPrevDone = prevVal >= targetVal && targetVal > 0;
-        const isTodayDone = !isPrevDone && cumVal >= targetVal && targetVal > 0;
-        checklistRows.push({
-          targetId: it.targetId,
-          businessId: it.businessId,
-          label: `${it.businessName}${targetVal}${it.unit}`,
-          indexHint: '',
-          adminNote: it.adminNote || '',
-          stepAmount: targetVal,
-          isPrevDone,
-          isDone: isTodayDone,
-          currentTodayVal: todayVal,
-        });
-      }
-    }
+      const isPrevDone = prevVal >= targetVal && targetVal > 0;
+      const isTodayDone = !isPrevDone && cumVal >= targetVal && targetVal > 0;
+      const remainVal = Math.max(0, Math.round((targetVal - prevVal) * 100) / 100);
+      return {
+        targetId: it.targetId,
+        businessId: it.businessId,
+        label: `${it.businessName}${targetVal}${it.unit}`,
+        adminNote: it.adminNote || '',
+        completeVal: remainVal || targetVal,
+        isPrevDone,
+        isDone: isTodayDone,
+      };
+    });
 
     const totalSlots = checklistRows.length;
     const doneSlots = checklistRows.filter((r) => r.isDone || r.isPrevDone).length;
@@ -717,7 +693,6 @@ function renderMyReport(data) {
             <div class="task-check-box">
               <div class="task-check-main">
                 <span class="task-check-title">${escapeHtml(row.label)}</span>
-                ${row.indexHint ? `<span class="task-check-seq">${row.indexHint}</span>` : ''}
               </div>
               ${row.adminNote ? `<div class="task-check-note">${escapeHtml(row.adminNote)}</div>` : ''}
             </div>
@@ -725,9 +700,8 @@ function renderMyReport(data) {
               type="button"
               class="${btnClass}"
               data-tid="${row.targetId}"
-              data-step="${row.stepAmount}"
+              data-complete-val="${row.completeVal}"
               data-done="${row.isDone ? '1' : '0'}"
-              data-cur="${row.currentTodayVal}"
               data-label="${escapeHtml(row.label)}"
               ${btnDisabled ? 'disabled' : ''}
             >
@@ -780,10 +754,9 @@ async function toggleChecklistItem(btn) {
   if (_inFlightTargets.has(targetId)) return;
 
   const isDone = btn.dataset.done === '1';
-  const step = Number(btn.dataset.step) || 1;
-  const curVal = Number(btn.dataset.cur) || 0;
+  const completeVal = Number(btn.dataset.completeVal) || 1;
   const label = btn.dataset.label || '';
-  const nextVal = isDone ? Math.max(0, Math.round((curVal - step) * 100) / 100) : Math.round((curVal + step) * 100) / 100;
+  const nextVal = isDone ? 0 : completeVal;
 
   _inFlightTargets.add(targetId);
   document.querySelectorAll(`.task-done-btn[data-tid="${targetId}"]`).forEach((b) => {

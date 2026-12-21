@@ -931,17 +931,12 @@ export function buildApp() {
       const myMem = snap.members.find((m) => m.userId === user.id);
       if (myMem) {
         const vals = Object.values(myMem.items);
-        for (const x of vals) {
+        myTotalTargets = vals.length;
+        myReportedCount = vals.filter((x) => {
           const tv = Number(x.targetValue) || 0;
           const cum = Number(x.cumActual) || 0;
-          if (Number.isInteger(tv) && tv >= 1 && tv <= 10) {
-            myTotalTargets += tv;
-            myReportedCount += Math.min(tv, Math.max(0, Math.floor(cum)));
-          } else {
-            myTotalTargets += 1;
-            if (cum >= tv && tv > 0) myReportedCount += 1;
-          }
-        }
+          return tv > 0 && cum >= tv;
+        }).length;
       }
     }
     const myRankRow = lb.rows.find((r) => r.userId === user.id) || null;
