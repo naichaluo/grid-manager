@@ -995,6 +995,7 @@ input:disabled, select:disabled { opacity: 0.5; cursor: not-allowed; }
 .task-done-btn:hover:not(:disabled) { background: #ffffff; }
 .task-done-btn:active:not(:disabled) { transform: scale(0.96); }
 .task-done-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.task-done-btn.is-out-of-range { opacity: 0.62; }
 .task-done-btn.is-done {
   background: rgba(16, 185, 129, 0.22);
   border-color: rgba(52, 211, 153, 0.52);

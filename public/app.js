@@ -598,7 +598,11 @@ function renderMyReport(data) {
 
   if (!data.inRange) {
     banner.className = 'notice-strip warn';
-    banner.innerHTML = `当前日期 <strong>${data.reportDate}</strong> 不在该周期范围内（${data.campaign.startDate} 至 ${data.campaign.endDate}），请切换日期或目标周期。`;
+    banner.innerHTML = `当前日期 <strong>${data.reportDate}</strong> 不在「${escapeHtml(data.campaign.name)}」（${data.campaign.startDate} ~ ${data.campaign.endDate}）范围内，无法在 ${data.reportDate} 打卡。<button type="button" class="btn btn-outline btn-sm" id="rep-jump-range-btn" style="margin-left:8px;height:26px;padding:0 10px;">切换到 ${data.campaign.endDate} 打卡</button>`;
+    $('rep-jump-range-btn')?.addEventListener('click', () => {
+      $('rep-date').value = data.campaign.endDate;
+      loadMyReport();
+    });
   } else {
     banner.className = 'notice-strip';
     banner.innerHTML = isAdmin && (!data.items || data.items.length === 0)
@@ -701,13 +705,13 @@ function renderMyReport(data) {
     repList.innerHTML = checklistRows
       .map((row) => {
         const completed = row.isDone || row.isPrevDone;
-        const btnDisabled = !data.inRange || row.isPrevDone;
+        const btnDisabled = row.isPrevDone;
         const btnText = row.isPrevDone ? '往日完成' : row.isDone ? '已完成' : '完成';
         const btnClass = row.isPrevDone
           ? 'task-done-btn is-prev-done'
           : row.isDone
-            ? 'task-done-btn is-done'
-            : 'task-done-btn';
+            ? `task-done-btn is-done${!data.inRange ? ' is-out-of-range' : ''}`
+            : `task-done-btn${!data.inRange ? ' is-out-of-range' : ''}`;
         return `
           <div class="task-check-row ${completed ? 'is-done' : ''}" data-tid="${row.targetId}">
             <div class="task-check-box">
@@ -767,7 +771,11 @@ const _inFlightTargets = new Set();
 
 async function toggleChecklistItem(btn) {
   const data = state.rep.data;
-  if (!data?.campaign || !data.inRange) return;
+  if (!data?.campaign) return;
+  if (!data.inRange) {
+    toast(`今日（${data.reportDate}）不在「${data.campaign.name}」周期内，请先发布今日目标或切换日期至 ${data.campaign.endDate}`, 'err');
+    return;
+  }
   const targetId = Number(btn.dataset.tid);
   if (_inFlightTargets.has(targetId)) return;
 
@@ -1440,7 +1448,15 @@ function bindEvents() {
   });
 
   // Report tab
-  $('rep-campaign').addEventListener('change', loadMyReport);
+  $('rep-campaign').addEventListener('change', () => {
+    const cid = Number($('rep-campaign').value);
+    const camp = state.campaigns.find((c) => c.id === cid);
+    const curDate = $('rep-date').value || state.today;
+    if (camp && (curDate < camp.startDate || curDate > camp.endDate)) {
+      $('rep-date').value = camp.endDate;
+    }
+    loadMyReport();
+  });
   $('rep-date').addEventListener('change', loadMyReport);
   $('rep-save-btn').addEventListener('click', saveMyReport);
 
