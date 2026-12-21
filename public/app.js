@@ -192,7 +192,7 @@ function renderHome(data) {
     $('hint-task').textContent = unrep > 0 ? `今日待报 ${unrep} 人` : '今日全员已报';
   } else if (th.totalTargets > 0) {
     $('hint-task').textContent =
-      th.pendingCount > 0 ? `今日待填 ${th.pendingCount} 项` : `今日已填 ${th.reportedCount}/${th.totalTargets}`;
+      th.pendingCount > 0 ? `今日待完成 ${th.pendingCount} 项` : `今日 ${th.totalTargets} 项已全完成`;
   } else {
     $('hint-task').textContent = '查看分配目标';
   }
@@ -584,9 +584,11 @@ async function loadMyReport() {
 function renderMyReport(data) {
   const banner = $('rep-range-banner');
   const pill = $('rep-progress-pill');
+  const repList = $('rep-list');
   const isAdmin = state.user?.role === 'admin';
   if (!data.campaign) {
-    $('rep-list').innerHTML = '<div class="empty-state surface"><div class="empty-icon"><i data-lucide="clipboard-x"></i></div><p class="empty-title">暂无进行中的目标任务</p></div>';
+    repList.className = 'task-checklist';
+    repList.innerHTML = '<div class="empty-state surface"><div class="empty-icon"><i data-lucide="clipboard-x"></i></div><p class="empty-title">暂无进行中的目标任务</p></div>';
     $('rep-save-bar').classList.add('hidden');
     pill.classList.add('hidden');
     $('rep-history-table').innerHTML = '';
@@ -596,18 +598,21 @@ function renderMyReport(data) {
 
   if (!data.inRange) {
     banner.className = 'notice-strip warn';
-    banner.innerHTML = `当前日期 <strong>${data.reportDate}</strong> 不在该周期范围内（${data.campaign.startDate} 至 ${data.campaign.endDate}），请切换填报日期或目标周期。`;
+    banner.innerHTML = `当前日期 <strong>${data.reportDate}</strong> 不在该周期范围内（${data.campaign.startDate} 至 ${data.campaign.endDate}），请切换日期或目标周期。`;
   } else {
     banner.className = 'notice-strip';
     banner.innerHTML = isAdmin && (!data.items || data.items.length === 0)
       ? `<strong>${escapeHtml(data.campaign.name)}</strong>（管理员视图）：可直接在下方各任务框内填写说明内容，保存后所有成员在「今日任务」可见。`
-      : `<strong>${escapeHtml(data.campaign.name)}</strong>（${data.campaign.startDate} ~ ${data.campaign.endDate}）：请输入 <strong>${data.reportDate} 当日新增完成数</strong>。`;
+      : `<strong>${escapeHtml(data.campaign.name)}</strong>（${data.campaign.startDate} ~ ${data.campaign.endDate}）：完成哪项直接点击右侧「完成」按钮，再次点击可撤销。`;
   }
+
+  $('rep-save-bar').classList.add('hidden');
 
   if (!data.items || data.items.length === 0) {
     pill.classList.add('hidden');
     if (isAdmin && state.businesses.length > 0) {
-      $('rep-list').innerHTML = state.businesses
+      repList.className = 'report-grid';
+      repList.innerHTML = state.businesses
         .map(
           (b) => `
             <div class="rep-card" data-bid="${b.id}">
@@ -630,93 +635,117 @@ function renderMyReport(data) {
             <span>保存各项任务说明</span>
           </button>
         </div>`;
-      $('rep-save-bar').classList.add('hidden');
       $('rep-admin-notes-save-btn')?.addEventListener('click', saveAdminTaskNotes);
     } else {
-      $('rep-list').innerHTML = `
-        <div class="empty-state surface" style="grid-column:1/-1;">
+      repList.className = 'task-checklist';
+      repList.innerHTML = `
+        <div class="empty-state surface">
           <div class="empty-icon"><i data-lucide="clipboard-check"></i></div>
           <p class="empty-title">当前账号在本周期无个人目标</p>
           <p class="muted">${isAdmin ? '请先在「后台管理 → 重点业务配置」添加业务指标。' : '请联系网格主任导入你的目标值。'}</p>
         </div>
       `;
-      $('rep-save-bar').classList.add('hidden');
     }
   } else {
-    const doneCnt = data.items.filter((x) => x.hasDayReport).length;
-    pill.classList.remove('hidden');
-    pill.textContent = `当日已填 ${doneCnt} / ${data.items.length} 项`;
+    repList.className = 'task-checklist';
 
-    $('rep-list').innerHTML = data.items
-      .map((it) => {
-        const pct = Math.min(it.rate, 100);
-        const val = it.hasDayReport ? it.todayActual : '';
+    // Expand integer targets (1..10) into individual 1-unit checklist items; fallback to 1 row for non-integer or >10
+    const checklistRows = [];
+    for (const it of data.items) {
+      const targetVal = Number(it.targetValue) || 0;
+      const todayVal = it.hasDayReport ? Number(it.todayActual) || 0 : 0;
+      const cumVal = Number(it.cumActual) || 0;
+      const prevVal = Math.max(0, Math.round((cumVal - todayVal) * 100) / 100);
+      const isUnitSplit = Number.isInteger(targetVal) && targetVal >= 1 && targetVal <= 10;
+
+      if (isUnitSplit) {
+        const prevDoneSlots = Math.min(targetVal, Math.max(0, Math.floor(prevVal)));
+        const todayDoneSlots = Math.min(targetVal - prevDoneSlots, Math.max(0, Math.floor(todayVal)));
+        for (let idx = 0; idx < targetVal; idx++) {
+          const isPrevDone = idx < prevDoneSlots;
+          const isTodayDone = !isPrevDone && idx < prevDoneSlots + todayDoneSlots;
+          checklistRows.push({
+            targetId: it.targetId,
+            businessId: it.businessId,
+            label: `${it.businessName}1${it.unit}`,
+            indexHint: targetVal > 1 ? `${idx + 1}/${targetVal}` : '',
+            adminNote: it.adminNote || '',
+            stepAmount: 1,
+            isPrevDone,
+            isDone: isTodayDone,
+            currentTodayVal: todayVal,
+          });
+        }
+      } else {
+        const isPrevDone = prevVal >= targetVal && targetVal > 0;
+        const isTodayDone = !isPrevDone && cumVal >= targetVal && targetVal > 0;
+        checklistRows.push({
+          targetId: it.targetId,
+          businessId: it.businessId,
+          label: `${it.businessName}${targetVal}${it.unit}`,
+          indexHint: '',
+          adminNote: it.adminNote || '',
+          stepAmount: targetVal,
+          isPrevDone,
+          isDone: isTodayDone,
+          currentTodayVal: todayVal,
+        });
+      }
+    }
+
+    const totalSlots = checklistRows.length;
+    const doneSlots = checklistRows.filter((r) => r.isDone || r.isPrevDone).length;
+    pill.classList.remove('hidden');
+    pill.textContent = `已完成 ${doneSlots} / ${totalSlots} 项`;
+
+    repList.innerHTML = checklistRows
+      .map((row) => {
+        const completed = row.isDone || row.isPrevDone;
+        const btnDisabled = !data.inRange || row.isPrevDone;
+        const btnText = row.isPrevDone ? '往日完成' : row.isDone ? '已完成' : '完成';
+        const btnClass = row.isPrevDone
+          ? 'task-done-btn is-prev-done'
+          : row.isDone
+            ? 'task-done-btn is-done'
+            : 'task-done-btn';
         return `
-          <div class="rep-card" data-tid="${it.targetId}" data-bid="${it.businessId}">
-            <div class="rep-head">
-              <div class="biz-name">
-                ${escapeHtml(it.businessName)}
-                ${it.isKey ? '<span class="badge badge-key">重点</span>' : ''}
-                <span class="muted">(${escapeHtml(it.unit)})</span>
+          <div class="task-check-row ${completed ? 'is-done' : ''}" data-tid="${row.targetId}">
+            <div class="task-check-box">
+              <div class="task-check-main">
+                <span class="task-check-title">${escapeHtml(row.label)}</span>
+                ${row.indexHint ? `<span class="task-check-seq">${row.indexHint}</span>` : ''}
               </div>
-              <span class="badge ${it.hasDayReport ? 'badge-ok' : 'badge-danger'}">
-                ${it.hasDayReport ? '今日已填' : '待填报'}
-              </span>
+              ${row.adminNote ? `<div class="task-check-note">${escapeHtml(row.adminNote)}</div>` : ''}
             </div>
-            <div class="biz-nums">
-              <span>周期目标 <strong>${it.targetValue}</strong> ${escapeHtml(it.unit)}</span>
-              <span>周期累计 <strong>${it.cumActual}</strong> (${it.rate}%)</span>
-            </div>
-            <div class="progress-track">
-              <div class="progress-fill ${it.rate >= 100 ? 'done' : ''}" style="width:${pct}%"></div>
-            </div>
-            <div class="rep-stepper">
-              <button type="button" class="step-btn" data-delta="-1" aria-label="减 1">−</button>
-              <input type="number" min="0" step="1" inputmode="decimal" class="rep-input" placeholder="输入当日新增" value="${val}" ${!data.inRange ? 'disabled' : ''} />
-              <button type="button" class="step-btn" data-delta="1" aria-label="加 1">+</button>
-            </div>
-            <input type="text" class="rep-note ${isAdmin ? 'admin-task-note-input' : ''}" data-bid="${it.businessId}" maxlength="200" value="${escapeHtml(it.adminNote || '')}" ${isAdmin ? 'placeholder="管理员可填写内容"' : 'readonly'} />
+            <button
+              type="button"
+              class="${btnClass}"
+              data-tid="${row.targetId}"
+              data-step="${row.stepAmount}"
+              data-done="${row.isDone ? '1' : '0'}"
+              data-cur="${row.currentTodayVal}"
+              data-label="${escapeHtml(row.label)}"
+              ${btnDisabled ? 'disabled' : ''}
+            >
+              ${completed ? '<i data-lucide="check"></i>' : ''}
+              <span>${btnText}</span>
+            </button>
           </div>
         `;
       })
       .join('');
 
-    $('rep-save-bar').classList.toggle('hidden', !data.inRange);
-
-    document.querySelectorAll('.rep-card .step-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const card = btn.closest('.rep-card');
-        const input = card.querySelector('.rep-input');
-        if (input.disabled) return;
-        const cur = Number(input.value || 0);
-        input.value = Math.max(0, cur + Number(btn.dataset.delta));
-      });
+    repList.querySelectorAll('.task-done-btn:not(:disabled)').forEach((btn) => {
+      btn.addEventListener('click', () => toggleChecklistItem(btn));
     });
-
-    if (isAdmin) {
-      document.querySelectorAll('.rep-card .admin-task-note-input').forEach((inp) => {
-        inp.addEventListener('change', async () => {
-          try {
-            await api(`/api/businesses/${inp.dataset.bid}`, {
-              method: 'PATCH',
-              body: { adminNote: inp.value },
-            });
-            toast('任务框内容已保存');
-            await refreshMetaLists();
-          } catch (err) {
-            toast(err.message, 'err');
-          }
-        });
-      });
-    }
   }
 
   const hist = data.recentHistory || [];
   if (hist.length === 0) {
-    $('rep-history-table').innerHTML = '<tbody><tr><td class="muted" style="text-align:center;padding:18px;">暂无填报记录</td></tr></tbody>';
+    $('rep-history-table').innerHTML = '<tbody><tr><td class="muted" style="text-align:center;padding:18px;">暂无完成记录</td></tr></tbody>';
   } else {
     $('rep-history-table').innerHTML =
-      '<thead><tr><th>日期</th><th>业务</th><th class="num">当日新增</th><th>备注</th><th>提交时间</th></tr></thead><tbody>' +
+      '<thead><tr><th>日期</th><th>业务</th><th class="num">当日完成</th><th>打卡时间</th></tr></thead><tbody>' +
       hist
         .map(
           (h) => `
@@ -724,7 +753,6 @@ function renderMyReport(data) {
             <td class="num" style="text-align:left">${escapeHtml(h.report_date)}</td>
             <td><strong>${escapeHtml(h.business_name)}</strong></td>
             <td class="num"><strong class="delta-text">+${h.actual_value}</strong> ${escapeHtml(h.unit)}</td>
-            <td class="muted">${escapeHtml(h.note || '-')}</td>
             <td class="muted num" style="text-align:left">${escapeHtml((h.updated_at || '').replace('T', ' ').slice(5, 16))}</td>
           </tr>
         `
@@ -733,6 +761,44 @@ function renderMyReport(data) {
       '</tbody>';
   }
   renderIcons();
+}
+
+const _inFlightTargets = new Set();
+
+async function toggleChecklistItem(btn) {
+  const data = state.rep.data;
+  if (!data?.campaign || !data.inRange) return;
+  const targetId = Number(btn.dataset.tid);
+  if (_inFlightTargets.has(targetId)) return;
+
+  const isDone = btn.dataset.done === '1';
+  const step = Number(btn.dataset.step) || 1;
+  const curVal = Number(btn.dataset.cur) || 0;
+  const label = btn.dataset.label || '';
+  const nextVal = isDone ? Math.max(0, Math.round((curVal - step) * 100) / 100) : Math.round((curVal + step) * 100) / 100;
+
+  _inFlightTargets.add(targetId);
+  document.querySelectorAll(`.task-done-btn[data-tid="${targetId}"]`).forEach((b) => {
+    b.disabled = true;
+  });
+
+  try {
+    await api('/api/my/reports', {
+      method: 'POST',
+      body: {
+        campaignId: data.campaign.id,
+        reportDate: data.reportDate,
+        items: [{ targetId, actualValue: nextVal, note: '', clearIfZero: true }],
+      },
+    });
+    toast(isDone ? `已撤销：${label}` : `已完成：${label}`);
+    await loadMyReport();
+  } catch (err) {
+    toast(err.message, 'err');
+    await loadMyReport();
+  } finally {
+    _inFlightTargets.delete(targetId);
+  }
 }
 
 async function saveAdminTaskNotes() {

@@ -769,6 +769,9 @@ export function buildApp() {
       ON CONFLICT(target_id, report_date)
       DO UPDATE SET actual_value = excluded.actual_value, note = excluded.note, updated_at = excluded.updated_at
     `);
+    const deleteReport = db.prepare(`
+      DELETE FROM daily_reports WHERE target_id = ? AND report_date = ?
+    `);
 
     let saved = 0;
     withTransaction(db, () => {
@@ -782,16 +785,20 @@ export function buildApp() {
         }
         const t = checkTarget.get(targetId, campaign.id, user.id);
         if (!t) continue;
-        upsertReport.run(
-          t.id,
-          campaign.id,
-          user.id,
-          t.business_id,
-          dateStr,
-          round2(val),
-          String(it.note || '').trim().slice(0, 200),
-          now
-        );
+        if (val === 0 && it.clearIfZero) {
+          deleteReport.run(t.id, dateStr);
+        } else {
+          upsertReport.run(
+            t.id,
+            campaign.id,
+            user.id,
+            t.business_id,
+            dateStr,
+            round2(val),
+            String(it.note || '').trim().slice(0, 200),
+            now
+          );
+        }
         saved++;
       }
     });
@@ -924,8 +931,17 @@ export function buildApp() {
       const myMem = snap.members.find((m) => m.userId === user.id);
       if (myMem) {
         const vals = Object.values(myMem.items);
-        myTotalTargets = vals.length;
-        myReportedCount = vals.filter((x) => x.hasDayReport).length;
+        for (const x of vals) {
+          const tv = Number(x.targetValue) || 0;
+          const cum = Number(x.cumActual) || 0;
+          if (Number.isInteger(tv) && tv >= 1 && tv <= 10) {
+            myTotalTargets += tv;
+            myReportedCount += Math.min(tv, Math.max(0, Math.floor(cum)));
+          } else {
+            myTotalTargets += 1;
+            if (cum >= tv && tv > 0) myReportedCount += 1;
+          }
+        }
       }
     }
     const myRankRow = lb.rows.find((r) => r.userId === user.id) || null;

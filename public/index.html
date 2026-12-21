@@ -291,15 +291,15 @@
           </div>
         </section>
 
-        <!-- SUBPAGE: 今日任务 (DAILY REPORT) -->
+        <!-- SUBPAGE: 今日任务 (DAILY CHECKLIST) -->
         <section id="tab-report" class="tab-panel">
           <div class="page-header">
             <div class="page-header-main">
-              <h1 class="page-title">今日任务填报</h1>
-              <p class="page-subtitle">填写当日新增完成数量，系统自动累加周期进度与排行榜</p>
+              <h1 class="page-title">今日任务</h1>
+              <p class="page-subtitle">点击完成项右侧「完成」按钮即时打卡，再次点击可撤销</p>
             </div>
             <div class="page-header-actions">
-              <span class="badge badge-ok hidden" id="rep-progress-pill">已填 0/0</span>
+              <span class="badge badge-ok hidden" id="rep-progress-pill">已完成 0 / 0</span>
             </div>
           </div>
 
@@ -310,16 +310,16 @@
                 <select id="rep-campaign"></select>
               </label>
               <label class="toolbar-field toolbar-date">
-                <span>填报日期</span>
+                <span>任务日期</span>
                 <input type="date" id="rep-date" />
               </label>
             </div>
             <div class="notice-strip" id="rep-range-banner">
-              填报口径：填写<strong>当日新增完成数</strong>，系统自动累加为周期累计完成值。
+              完成哪项直接点右侧「完成」按钮，系统自动同步进度与排行榜。
             </div>
           </div>
 
-          <div id="rep-list" class="report-grid"></div>
+          <div id="rep-list" class="task-checklist"></div>
 
           <div id="rep-save-bar" class="report-submit-bar hidden">
             <button id="rep-save-btn" class="btn btn-primary btn-lg btn-block" type="button">
@@ -330,7 +330,7 @@
 
           <section class="panel surface" id="rep-history-card">
             <div class="panel-head">
-              <h2>我的近期填报记录</h2>
+              <h2>我的近期完成记录</h2>
             </div>
             <div class="table-wrap">
               <table class="data-table" id="rep-history-table"></table>

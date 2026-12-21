@@ -182,6 +182,53 @@ try {
   assert.equal(gigabit.cumActual, 6);
   assert.equal(gigabit.rate, 100);
 
+  // Verify clearIfZero undo cleanly deletes the daily_reports row for a member
+  const loginSales = await app.inject({
+    method: 'POST',
+    url: '/api/auth/login',
+    payload: { phone: '13922220002', password: '123456' },
+  });
+  assert.equal(loginSales.statusCode, 200);
+  const salesCookie = extractCookie(loginSales);
+  const salesTargets = (
+    await app.inject({
+      method: 'GET',
+      url: `/api/my/targets?campaignId=${campaignId}&date=${today}`,
+      headers: { cookie: salesCookie },
+    })
+  ).json().items;
+  const tapDone = await app.inject({
+    method: 'POST',
+    url: '/api/my/reports',
+    headers: { cookie: salesCookie },
+    payload: {
+      campaignId,
+      reportDate: today,
+      items: [{ targetId: salesTargets[0].targetId, actualValue: 1, clearIfZero: true }],
+    },
+  });
+  assert.equal(tapDone.statusCode, 200);
+  const tapUndo = await app.inject({
+    method: 'POST',
+    url: '/api/my/reports',
+    headers: { cookie: salesCookie },
+    payload: {
+      campaignId,
+      reportDate: today,
+      items: [{ targetId: salesTargets[0].targetId, actualValue: 0, clearIfZero: true }],
+    },
+  });
+  assert.equal(tapUndo.statusCode, 200);
+  const afterUndo = (
+    await app.inject({
+      method: 'GET',
+      url: `/api/my/targets?campaignId=${campaignId}&date=${today}`,
+      headers: { cookie: salesCookie },
+    })
+  ).json().items[0];
+  assert.equal(afterUndo.hasDayReport, false);
+  assert.equal(afterUndo.cumActual, 0);
+
   // 7. Verify dashboard & unreported list (直销队员B hasn't reported today)
   const dashRes = await app.inject({
     method: 'GET',
