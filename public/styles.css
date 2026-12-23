@@ -323,6 +323,76 @@ svg.lucide {
   flex: 1;
 }
 
+/* Temporary Highlight Promo Banner */
+.promo-banner {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: linear-gradient(
+    135deg,
+    rgba(251, 191, 36, 0.30) 0%,
+    rgba(249, 115, 22, 0.26) 55%,
+    rgba(234, 88, 12, 0.22) 100%
+  );
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  border: 1.5px solid rgba(253, 224, 71, 0.62);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.50),
+    0 12px 30px rgba(245, 158, 11, 0.24),
+    0 0 0 1px rgba(251, 146, 60, 0.18);
+}
+.promo-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.22) 48%,
+    transparent 76%
+  );
+  transform: translateX(-120%);
+  animation: promoSheen 4.2s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes promoSheen {
+  0%, 60% { transform: translateX(-120%); }
+  100% { transform: translateX(140%); }
+}
+.promo-banner-badge {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fef08a 0%, #fb923c 100%);
+  color: #1c1004;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(251, 146, 60, 0.35);
+}
+.promo-banner-badge svg.lucide { width: 14px; height: 14px; color: #1c1004; }
+.promo-banner-text {
+  position: relative;
+  z-index: 1;
+  font-size: 15px;
+  font-weight: 800;
+  color: #fffbeb;
+  line-height: 1.42;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.32);
+}
+
 /* Daily Poster Stage (Glass Frame) */
 .poster-stage {
   border-radius: var(--radius-lg);

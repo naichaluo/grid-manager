@@ -307,6 +307,23 @@ try {
   assert.equal(home.poster.title, '测试当日战报图');
   assert.equal(home.rankHint.myRank, 1);
 
+  // Verify admin promo banner auto-matches date and expires on other dates
+  const setBanner = await app.inject({
+    method: 'PUT',
+    url: '/api/banner',
+    headers: { cookie: adminCookie },
+    payload: { text: '测试临时激励横幅', activeDate: today },
+  });
+  assert.equal(setBanner.statusCode, 200);
+  const homeWithBanner = (
+    await app.inject({ method: 'GET', url: `/api/home-summary?date=${today}`, headers: { cookie: agentCookie } })
+  ).json();
+  assert.equal(homeWithBanner.banner.text, '测试临时激励横幅');
+  const homeNextDay = (
+    await app.inject({ method: 'GET', url: `/api/home-summary?date=${addDays(today, 1)}`, headers: { cookie: agentCookie } })
+  ).json();
+  assert.equal(homeNextDay.banner, null);
+
   const imgRes = await app.inject({
     method: 'GET',
     url: uploadedPoster.url,

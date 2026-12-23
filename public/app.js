@@ -166,7 +166,20 @@ async function loadHomeSummary() {
   }
 }
 
+function renderPromoBanner(elId, textId, banner) {
+  const box = $(elId);
+  const txt = $(textId);
+  if (!box || !txt) return;
+  if (banner && banner.text) {
+    txt.textContent = banner.text;
+    box.classList.remove('hidden');
+  } else {
+    box.classList.add('hidden');
+  }
+}
+
 function renderHome(data) {
+  renderPromoBanner('home-promo-banner', 'home-promo-banner-text', data.banner);
   state.homePoster = data.poster || null;
   if (data.poster) {
     $('poster-empty').classList.add('hidden');
@@ -582,6 +595,7 @@ async function loadMyReport() {
 }
 
 function renderMyReport(data) {
+  renderPromoBanner('rep-promo-banner', 'rep-promo-banner-text', data.banner);
   const banner = $('rep-range-banner');
   const pill = $('rep-progress-pill');
   const repList = $('rep-list');
@@ -932,6 +946,7 @@ function loadAdminSub(sub) {
 
   if (sub === 'poster') {
     loadPosterHistory();
+    loadBannerAdmin();
   } else if (sub === 'campaigns') {
     renderCampaignsTable();
     loadTargetMatrix();
@@ -941,6 +956,15 @@ function loadAdminSub(sub) {
     loadBizTable();
   }
   renderIcons();
+}
+
+async function loadBannerAdmin() {
+  try {
+    const res = await api('/api/banner');
+    const b = res.banner || {};
+    if ($('banner-text-input')) $('banner-text-input').value = b.text || '';
+    if ($('banner-date-input')) $('banner-date-input').value = b.activeDate || '';
+  } catch (_) {}
 }
 
 async function loadPosterHistory() {
@@ -1322,6 +1346,29 @@ function bindEvents() {
   $('qa-import').addEventListener('click', () => openSubpage('admin', { adminSub: 'campaigns' }));
   $('qa-export').addEventListener('click', () => openSubpage('admin', { adminSub: 'export' }));
   $('qa-users').addEventListener('click', () => openSubpage('admin', { adminSub: 'users' }));
+
+  // Admin promo banner form
+  $('banner-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = $('banner-text-input')?.value || '';
+    const activeDate = $('banner-date-input')?.value || '';
+    try {
+      await api('/api/banner', { method: 'PUT', body: { text, activeDate } });
+      toast(text.trim() ? '临时横幅已发布' : '横幅已撤下');
+    } catch (err) {
+      toast(err.message, 'err');
+    }
+  });
+  $('banner-clear-btn')?.addEventListener('click', async () => {
+    try {
+      await api('/api/banner', { method: 'PUT', body: { text: '', activeDate: '' } });
+      if ($('banner-text-input')) $('banner-text-input').value = '';
+      if ($('banner-date-input')) $('banner-date-input').value = '';
+      toast('已撤下临时横幅');
+    } catch (err) {
+      toast(err.message, 'err');
+    }
+  });
 
   // Admin poster upload form
   $('poster-file-input').addEventListener('change', (e) => {

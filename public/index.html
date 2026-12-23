@@ -76,6 +76,15 @@
       </header>
 
       <main class="home-main">
+        <!-- Temporary Highlight Banner (Optional, Admin Configurable) -->
+        <section id="home-promo-banner" class="promo-banner hidden" role="status" aria-live="polite">
+          <div class="promo-banner-badge">
+            <i data-lucide="gift"></i>
+            <span>今日福利</span>
+          </div>
+          <div class="promo-banner-text" id="home-promo-banner-text"></div>
+        </section>
+
         <!-- Daily Poster Card (Uploaded by Admin) -->
         <section class="poster-stage surface" id="poster-stage" aria-label="当日图片">
           <div id="poster-filled" class="poster-filled hidden">
@@ -303,6 +312,14 @@
             </div>
           </div>
 
+          <section id="rep-promo-banner" class="promo-banner hidden" role="status" aria-live="polite" style="margin-bottom:14px;">
+            <div class="promo-banner-badge">
+              <i data-lucide="gift"></i>
+              <span>今日福利</span>
+            </div>
+            <div class="promo-banner-text" id="rep-promo-banner-text"></div>
+          </section>
+
           <div class="toolbar surface">
             <div class="toolbar-row">
               <label class="toolbar-field">
@@ -402,8 +419,37 @@
             <button class="subtab" data-sub="businesses" type="button"><i data-lucide="briefcase"></i><span>重点业务配置</span></button>
           </div>
 
-          <!-- Admin Sub 0: Daily Poster Upload -->
+          <!-- Admin Sub 0: Daily Poster Upload & Promo Banner -->
           <div id="admin-sub-poster" class="admin-subpanel active">
+            <section class="panel surface">
+              <div class="panel-head">
+                <div>
+                  <h2>临时置顶激励横幅（Banner）</h2>
+                  <p class="panel-desc">设置后将在首页顶部与「今日任务」页面显眼展示；指定日期后次日自动隐藏，留空保存即可立即撤下</p>
+                </div>
+              </div>
+              <form id="banner-form" class="form-stack">
+                <div class="form-grid">
+                  <label class="field" style="grid-column: span 2;">
+                    <span>横幅文案</span>
+                    <input type="text" id="banner-text-input" maxlength="200" placeholder="例如：今天完成一条宽带或者一张开卡，可以自选一杯奶茶" />
+                  </label>
+                  <label class="field">
+                    <span>仅在指定日期显示（留空则一直显示）</span>
+                    <input type="date" id="banner-date-input" />
+                  </label>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="submit" class="btn btn-primary" id="banner-save-btn">
+                    <i data-lucide="megaphone"></i><span>保存并发布横幅</span>
+                  </button>
+                  <button type="button" class="btn btn-outline" id="banner-clear-btn">
+                    <i data-lucide="x"></i><span>撤下横幅</span>
+                  </button>
+                </div>
+              </form>
+            </section>
+
             <section class="panel surface">
               <div class="panel-head">
                 <div>

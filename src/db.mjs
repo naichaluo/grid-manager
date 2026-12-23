@@ -157,6 +157,12 @@ function initSchema(db) {
       updated_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS app_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL DEFAULT '',
+      updated_at TEXT NOT NULL
+    );
+
     CREATE INDEX IF NOT EXISTS idx_targets_campaign ON targets(campaign_id);
     CREATE INDEX IF NOT EXISTS idx_targets_user ON targets(user_id);
     CREATE INDEX IF NOT EXISTS idx_reports_campaign_date ON daily_reports(campaign_id, report_date);

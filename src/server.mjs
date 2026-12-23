@@ -735,6 +735,7 @@ export function buildApp() {
       },
       reportDate,
       inRange,
+      banner: getActiveBanner(todayCN()),
       items,
       recentHistory,
     };
@@ -909,6 +910,48 @@ export function buildApp() {
     return serializePoster(latest, targetDate);
   }
 
+  function getRawBanner() {
+    const row = db.prepare(`SELECT value FROM app_settings WHERE key = 'home_banner'`).get();
+    if (!row || !row.value) return { text: '', activeDate: '' };
+    try {
+      const parsed = JSON.parse(row.value);
+      return {
+        text: String(parsed?.text || '').trim(),
+        activeDate: String(parsed?.activeDate || '').trim().slice(0, 10),
+      };
+    } catch {
+      return { text: String(row.value).trim(), activeDate: '' };
+    }
+  }
+
+  function getActiveBanner(targetDate) {
+    const raw = getRawBanner();
+    if (!raw.text) return null;
+    if (raw.activeDate && targetDate && raw.activeDate !== targetDate) return null;
+    return raw;
+  }
+
+  app.get('/api/banner', async (req, reply) => {
+    const admin = await requireAdmin(req, reply);
+    if (!admin) return;
+    return { banner: getRawBanner() };
+  });
+
+  app.put('/api/banner', async (req, reply) => {
+    const admin = await requireAdmin(req, reply);
+    if (!admin) return;
+    const text = String(req.body?.text || '').trim().slice(0, 200);
+    const activeDate = String(req.body?.activeDate || '').trim().slice(0, 10);
+    const payload = JSON.stringify({ text, activeDate });
+    const now = nowIsoCN();
+    db.prepare(`
+      INSERT INTO app_settings (key, value, updated_at)
+      VALUES ('home_banner', ?, ?)
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+    `).run(payload, now);
+    return { ok: true, banner: { text, activeDate } };
+  });
+
   app.get('/api/home-summary', async (req, reply) => {
     const user = await requireAuth(req, reply);
     if (!user) return;
@@ -944,6 +987,7 @@ export function buildApp() {
     return {
       date,
       poster,
+      banner: getActiveBanner(date),
       campaign: snap.campaign
         ? {
             id: snap.campaign.id,
