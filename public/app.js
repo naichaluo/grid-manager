@@ -679,7 +679,11 @@ function renderMyReport(data) {
       return {
         targetId: it.targetId,
         businessId: it.businessId,
-        label: `${it.businessName}${targetVal}${it.unit}`,
+        label: it.unit
+          ? `${it.businessName}${targetVal}${it.unit}`
+          : targetVal === 1
+            ? it.businessName
+            : `${it.businessName}×${targetVal}`,
         adminNote: it.adminNote || '',
         completeVal: remainVal || targetVal,
         isPrevDone,
