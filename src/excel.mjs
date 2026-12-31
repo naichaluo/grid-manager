@@ -62,7 +62,7 @@ export async function buildImportTemplateBuffer(db) {
   const members = db.prepare(`
     SELECT phone, name, member_type, area
     FROM users
-    WHERE is_active = 1 AND role = 'member' AND member_type IN ('agent', 'sales')
+    WHERE is_active = 1 AND role = 'member'
     ORDER BY member_type ASC, id ASC
   `).all();
 

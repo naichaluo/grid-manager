@@ -226,6 +226,7 @@
                   <button class="seg-btn active" data-val="all" type="button">全员</button>
                   <button class="seg-btn" data-val="agent" type="button">代理商</button>
                   <button class="seg-btn" data-val="sales" type="button">直销队员</button>
+                  <button class="seg-btn" data-val="manager" type="button">网格经理</button>
                 </div>
               </div>
             </div>
@@ -388,6 +389,7 @@
                 <button class="seg-btn active" data-val="all" type="button">全员榜</button>
                 <button class="seg-btn" data-val="agent" type="button">代理商榜</button>
                 <button class="seg-btn" data-val="sales" type="button">直销队员榜</button>
+                <button class="seg-btn" data-val="manager" type="button">网格经理榜</button>
               </div>
             </div>
           </div>
@@ -607,9 +609,10 @@
                 <label class="field">
                   <span>人员范围</span>
                   <select id="exp-member-type">
-                    <option value="all">全部人员（代理商 + 直销队员）</option>
+                    <option value="all">全部人员（代理商 + 直销队员 + 网格经理）</option>
                     <option value="agent">仅代理商</option>
                     <option value="sales">仅直销队员</option>
+                    <option value="manager">仅网格经理</option>
                   </select>
                 </label>
                 <div class="field-actions">
@@ -641,7 +644,7 @@
                   <select id="u-member-type">
                     <option value="agent">代理商</option>
                     <option value="sales">直销队员</option>
-                    <option value="manager">网格经理（仅查看）</option>
+                    <option value="manager">网格经理</option>
                     <option value="director">网格主任（管理员）</option>
                   </select>
                 </label>

@@ -458,7 +458,7 @@ export function buildApp() {
     const members = db.prepare(`
       SELECT id, phone, name, member_type, area
       FROM users
-      WHERE is_active = 1 AND role = 'member' AND member_type IN ('agent', 'sales')
+      WHERE is_active = 1 AND role = 'member'
       ORDER BY member_type ASC, id ASC
     `).all();
     const businesses = db.prepare(`
@@ -856,7 +856,7 @@ export function buildApp() {
     if (!user) return;
     const campaignId = req.query.campaignId ? Number(req.query.campaignId) : null;
     const date = req.query.date ? String(req.query.date).slice(0, 10) : todayCN();
-    const memberType = ['all', 'agent', 'sales'].includes(req.query.memberType)
+    const memberType = ['all', 'agent', 'sales', 'manager'].includes(req.query.memberType)
       ? req.query.memberType
       : 'all';
     return buildCampaignSnapshot(db, { campaignId, date, memberType });
@@ -870,7 +870,7 @@ export function buildApp() {
     const date = req.query.date ? String(req.query.date).slice(0, 10) : todayCN();
     const scope = req.query.scope === 'daily' ? 'daily' : 'cumulative';
     const businessId = req.query.businessId || 'all';
-    const memberType = ['all', 'agent', 'sales'].includes(req.query.memberType)
+    const memberType = ['all', 'agent', 'sales', 'manager'].includes(req.query.memberType)
       ? req.query.memberType
       : 'all';
     return buildLeaderboard(db, { campaignId, date, scope, businessId, memberType });
@@ -1133,7 +1133,7 @@ export function buildApp() {
     if (!admin) return;
     const campaignId = req.query.campaignId ? Number(req.query.campaignId) : null;
     const date = req.query.date ? String(req.query.date).slice(0, 10) : todayCN();
-    const memberType = ['all', 'agent', 'sales'].includes(req.query.memberType)
+    const memberType = ['all', 'agent', 'sales', 'manager'].includes(req.query.memberType)
       ? req.query.memberType
       : 'all';
 

@@ -87,8 +87,8 @@ export function buildCampaignSnapshot(db, { campaignId, date, memberType = 'all'
   }
 
   const typeFilterSql =
-    memberType === 'agent' || memberType === 'sales' ? `AND u.member_type = ?` : '';
-  const typeParams = memberType === 'agent' || memberType === 'sales' ? [memberType] : [];
+    ['agent', 'sales', 'manager'].includes(memberType) ? `AND u.member_type = ?` : '';
+  const typeParams = ['agent', 'sales', 'manager'].includes(memberType) ? [memberType] : [];
 
   // All targets in this campaign (for filtered members)
   const targetRows = db.prepare(`
