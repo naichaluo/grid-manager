@@ -85,7 +85,7 @@ function initSchema(db) {
       phone TEXT UNIQUE NOT NULL,
       name TEXT NOT NULL,
       role TEXT NOT NULL CHECK(role IN ('admin', 'member')),
-      member_type TEXT NOT NULL CHECK(member_type IN ('director', 'agent', 'sales')),
+      member_type TEXT NOT NULL CHECK(member_type IN ('director', 'manager', 'agent', 'sales')),
       area TEXT NOT NULL DEFAULT '',
       password_hash TEXT NOT NULL,
       is_active INTEGER NOT NULL DEFAULT 1,
@@ -174,6 +174,39 @@ function initSchema(db) {
   const bizCols = db.prepare(`PRAGMA table_info(businesses)`).all();
   if (!bizCols.some((c) => c.name === 'admin_note')) {
     db.exec(`ALTER TABLE businesses ADD COLUMN admin_note TEXT NOT NULL DEFAULT ''`);
+  }
+
+  // Upgrade users.member_type CHECK constraint to include 'manager' (网格经理)
+  const usersMeta = db.prepare(`SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'users'`).get();
+  if (usersMeta?.sql && !usersMeta.sql.includes("'manager'")) {
+    db.exec('PRAGMA foreign_keys = OFF;');
+    db.exec('BEGIN');
+    try {
+      db.exec(`
+        CREATE TABLE users_new (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          phone TEXT UNIQUE NOT NULL,
+          name TEXT NOT NULL,
+          role TEXT NOT NULL CHECK(role IN ('admin', 'member')),
+          member_type TEXT NOT NULL CHECK(member_type IN ('director', 'manager', 'agent', 'sales')),
+          area TEXT NOT NULL DEFAULT '',
+          password_hash TEXT NOT NULL,
+          is_active INTEGER NOT NULL DEFAULT 1,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+        INSERT INTO users_new (id, phone, name, role, member_type, area, password_hash, is_active, created_at, updated_at)
+        SELECT id, phone, name, role, member_type, area, password_hash, is_active, created_at, updated_at FROM users;
+        DROP TABLE users;
+        ALTER TABLE users_new RENAME TO users;
+      `);
+      db.exec('COMMIT');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    } finally {
+      db.exec('PRAGMA foreign_keys = ON;');
+    }
   }
 
   // Ensure default admin exists

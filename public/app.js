@@ -660,7 +660,13 @@ function renderMyReport(data) {
         <div class="empty-state surface">
           <div class="empty-icon"><i data-lucide="clipboard-check"></i></div>
           <p class="empty-title">当前账号在本周期无个人目标</p>
-          <p class="muted">${isAdmin ? '请先在「后台管理 → 重点业务配置」添加业务指标。' : '请联系网格主任导入你的目标值。'}</p>
+          <p class="muted">${
+            isAdmin
+              ? '请先在「后台管理 → 重点业务配置」添加业务指标。'
+              : state.user?.memberType === 'manager'
+                ? '网格经理账号默认不分配个人任务，可前往「重点业务」或「排行榜」查看全网格进度。'
+                : '请联系网格主任导入你的目标值。'
+          }</p>
         </div>
       `;
     }

@@ -62,7 +62,7 @@ export async function buildImportTemplateBuffer(db) {
   const members = db.prepare(`
     SELECT phone, name, member_type, area
     FROM users
-    WHERE is_active = 1 AND role = 'member'
+    WHERE is_active = 1 AND role = 'member' AND member_type IN ('agent', 'sales')
     ORDER BY member_type ASC, id ASC
   `).all();
 
@@ -147,6 +147,9 @@ function normalizeMemberType(val) {
   const s = normalizeCellString(val);
   if (s.includes('代理') || s.toLowerCase() === 'agent' || s.includes('渠道') || s.includes('门店')) {
     return 'agent';
+  }
+  if (s.includes('经理') || s.toLowerCase() === 'manager') {
+    return 'manager';
   }
   return 'sales';
 }

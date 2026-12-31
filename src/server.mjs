@@ -187,7 +187,7 @@ export function buildApp() {
       return reply.code(400).send({ error: '手机号和姓名不能为空' });
     }
     const safeRole = role === 'admin' ? 'admin' : 'member';
-    const safeType = ['director', 'agent', 'sales'].includes(memberType)
+    const safeType = ['director', 'manager', 'agent', 'sales'].includes(memberType)
       ? memberType
       : safeRole === 'admin'
         ? 'director'
@@ -220,7 +220,7 @@ export function buildApp() {
     const nextPhone = phone !== undefined ? String(phone).trim() : existing.phone;
     const nextRole = role !== undefined ? (role === 'admin' ? 'admin' : 'member') : existing.role;
     const nextType =
-      memberType !== undefined && ['director', 'agent', 'sales'].includes(memberType)
+      memberType !== undefined && ['director', 'manager', 'agent', 'sales'].includes(memberType)
         ? memberType
         : existing.member_type;
     const nextArea = area !== undefined ? String(area).trim() : existing.area;
@@ -458,7 +458,7 @@ export function buildApp() {
     const members = db.prepare(`
       SELECT id, phone, name, member_type, area
       FROM users
-      WHERE is_active = 1 AND role = 'member'
+      WHERE is_active = 1 AND role = 'member' AND member_type IN ('agent', 'sales')
       ORDER BY member_type ASC, id ASC
     `).all();
     const businesses = db.prepare(`

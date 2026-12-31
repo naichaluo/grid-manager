@@ -2,6 +2,7 @@ import { todayCN } from './db.mjs';
 
 export const MEMBER_TYPE_LABELS = {
   director: '网格主任',
+  manager: '网格经理',
   agent: '代理商',
   sales: '直销队员',
 };
